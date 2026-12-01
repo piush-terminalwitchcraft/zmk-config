@@ -7,8 +7,10 @@ The bootloader's generic nice!nano ID does not confirm the controller revision.
 
 ## Displays and build
 
-This commit builds **128×32 OLED** firmware for both halves and a settings-reset
-UF2. It uses `nice_oled`, with no nice!view adapter or e-paper shield.
+Two commits add **128×32** and **128×64 OLED** trial builds. The latest commit
+builds both resolutions for both halves plus one settings-reset UF2, so there is
+no need to switch commits to download both. They use `nice_oled`, with no
+nice!view adapter or e-paper shield.
 The geometry shield sets both the display's hardware dimensions and the custom
 screen's canvas size. The left display has WPM-reactive Bongo Cat and the right
 has the Pokémon loop. The narrow 32-pixel panel uses the module's cropped framing
@@ -22,6 +24,8 @@ use the same Caramel keymap and dependencies.
 | --- | --- |
 | `corne-left-caramel-oled-128x32.uf2` | Left half, 128×32 trial |
 | `corne-right-caramel-oled-128x32.uf2` | Right half, 128×32 trial |
+| `corne-left-caramel-oled-128x64.uf2` | Left half, 128×64 trial |
+| `corne-right-caramel-oled-128x64.uf2` | Right half, 128×64 trial |
 | `settings-reset-nice-nano-v2.uf2` | Both halves, once to clear old bonds |
 
 ## Flashing and pairing
@@ -33,6 +37,12 @@ use the same Caramel keymap and dependencies.
    computer, press **Lower + C** for Bluetooth profile 0, then pair **Corne**.
    Only the left half pairs with the computer; the halves pair with each other.
 4. Use **Lower + J** to select Bluetooth output when testing while USB is connected.
+
+Try the 128×32 pair first, then the 128×64 pair if the display is blank, scrambled
+or cut off. Always flash left firmware to the left half and right firmware to the
+right half. Once split pairing works, changing only the OLED resolution does not
+require another settings reset. The 128×64 trial also changes the multiplex ratio
+and COM pin configuration; this is more than a canvas-size change.
 
 On Linux use the bootloader drive shown in the file manager. If mounting manually,
 identify it with `lsblk -o NAME,LABEL,SIZE,FSTYPE,MOUNTPOINTS` each time rather than
