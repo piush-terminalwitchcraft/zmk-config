@@ -1,58 +1,69 @@
-# Corne Caramel + OLED animation trials
+# Corne Caramel: display and wireless diagnosis
 
-Hardware: Corne 3x6 with three thumb keys per half. The owner confirmed OLED
-screens but their resolution and controller are unknown. This trial assumes
-**SSD1306, I2C address 0x3c, standard Corne wiring and nice!nano v2**.
-The bootloader's generic nice!nano ID does not confirm the controller revision.
+These builds replace the custom Pokémon/Bongo Cat module with ZMK's built-in
+status screen. The reported pixel dots are not valid status output. Removing
+custom rendering lets us test the display driver without animation code.
+Caramel letters, layers and Bluetooth shortcuts are unchanged.
 
-## Displays and build
+## Build and flash
 
-Two commits add **128×32** and **128×64 OLED** trial builds. The latest commit
-builds both resolutions for both halves plus one settings-reset UF2, so there is
-no need to switch commits to download both. They use `nice_oled`, with no
-nice!view adapter or e-paper shield.
-The geometry shield sets both the display's hardware dimensions and the custom
-screen's canvas size. The left display has WPM-reactive Bongo Cat and the right
-has the Pokémon loop. The narrow 32-pixel panel uses the module's cropped framing
-for the larger character sprites. See the [module gallery](https://github.com/mctechnology17/zmk-nice-oled#gallery).
-
-Push to GitHub to trigger **Actions → Build ZMK firmware**. When the build succeeds,
-download and unzip its `firmware` artifact. All normal firmware files from a run
-use the same Caramel keymap and dependencies.
+Push this commit to trigger **Actions → Build ZMK firmware**. Download the
+`firmware` artifact from the successful run for this commit. Old animation
+artifacts will not include these changes.
 
 | File | Destination |
 | --- | --- |
-| `corne-left-caramel-oled-128x32.uf2` | Left half, 128×32 trial |
-| `corne-right-caramel-oled-128x32.uf2` | Right half, 128×32 trial |
-| `corne-left-caramel-oled-128x64.uf2` | Left half, 128×64 trial |
-| `corne-right-caramel-oled-128x64.uf2` | Right half, 128×64 trial |
-| `settings-reset-nice-nano-v2.uf2` | Both halves, once to clear old bonds |
+| `corne-left-status-oled-128x32.uf2` | Left, 128×32 test |
+| `corne-right-status-oled-128x32.uf2` | Right, 128×32 test |
+| `corne-left-status-oled-128x64.uf2` | Left, 128×64 test |
+| `corne-right-status-oled-128x64.uf2` | Right, 128×64 test |
+| `settings-reset-nice-nano-v2.uf2` | Both halves, only when clearing saved bonds |
 
-## Flashing and pairing
+Double-tap reset and copy one matching UF2 onto each half's bootloader drive.
+The board reboots after accepting a UF2; a late copy/disconnection error alone
+is not proof of failure. Use the same resolution pair from the same Actions run.
+The display should show battery/connection indicators; the left also shows layer
+and WPM, while the right shows its connection to the left. Display idle blanking
+and deep sleep are temporarily disabled, so battery consumption will be higher.
 
-1. Double-tap reset and copy the settings-reset UF2 onto the mounted bootloader
-   drive of **each half**, letting it reboot. This erases saved pairings/settings.
-2. Double-tap reset again and flash the matching left/right normal UF2 files.
-3. Power both halves off and on together. Forget the old Corne pairing on the
-   computer, press **Lower + C** for Bluetooth profile 0, then pair **Corne**.
-   Only the left half pairs with the computer; the halves pair with each other.
-4. Use **Lower + J** to select Bluetooth output when testing while USB is connected.
+Both variants still assume SSD1306, I2C address 0x3c, standard Corne wiring and
+nice!nano v2. The hardware model is not confirmed. If plain status is still
+scrambled at both resolutions, inspect the USB logs before changing more settings.
+A nice!nano v1 needs a different board build: v1/v2 external-power GPIO polarities
+are opposite. The generic bootloader ID alone cannot distinguish them.
 
-Try the 128×32 pair first, then the 128×64 pair if the display is blank, scrambled
-or cut off. Always flash left firmware to the left half and right firmware to the
-right half. Once split pairing works, changing only the OLED resolution does not
-require another settings reset. The 128×64 trial also changes the multiplex ratio
-and COM pin configuration; this is more than a canvas-size change.
+## Separate connection failure from battery power failure
 
-On Linux use the bootloader drive shown in the file manager. If mounting manually,
-identify it with `lsblk -o NAME,LABEL,SIZE,FSTYPE,MOUNTPOINTS` each time rather than
-assuming `/dev/sdb`. The drive normally disappears after accepting the UF2.
+1. Power each half through its own USB cable, switches ON. Leave any inter-half
+   TRRS cable disconnected. The existing configuration uses BLE between halves.
+2. Hold Lower (middle left thumb / triangle) and tap J to select **Bluetooth**
+   output, even while USB supplies power. Test keys on both halves.
+3. Unplug USB from the right half and test its keys again. Then unplug the left
+   and test again. Test typing, not only the display or a cached battery reading.
+4. If input stops only when a cable is removed, investigate charging, battery
+   connection and the power switch on that half. Each half needs its own power.
+5. If only the left types even with both halves powered, reset split bonds:
+   flash settings-reset to both halves before flashing either normal firmware;
+   then flash the matching left/right images and restart both together. Forget
+   the old host pairing and pair Corne again. Reset erases saved settings.
 
-If keys work but the screen stays blank, the assumed driver, address or wiring may
-be wrong. A different resolution cannot fix those. If USB works but battery power
-does not, check battery charge, switches and connections.
+Corne appearing and connecting proves the left advertises to the host; it does
+not prove the right is connected or either battery is powering its half.
+Bluetooth settings displaying 100% is not a substitute for the unplugged typing
+test. Do not assume the radio is disabled because the OLED is blank.
 
-## Keymap
+## USB diagnostic logs
+
+All normal builds include ZMK's `zmk-usb-logging` snippet. After flashing, boot
+normally (not the UF2 bootloader), connect one half by USB, and identify its
+serial device with `ls -l /dev/serial/by-id/` or `ls /dev/ttyACM*`.
+Open that port with a serial terminal at 115200 baud. On Arch, if `screen` is
+installed, for example: `screen /dev/ttyACM0 115200`. Use the actual device name.
+Capture each half separately, including startup/reconnection and display/I2C or
+split connection errors. Sharing those logs will help identify the remaining
+hardware/driver issue. Compiling alone does not establish hardware compatibility.
+
+## Controls
 
 ```text
 Tab    W L Y P B       Z F O U '   Backspace
@@ -61,25 +72,16 @@ Ctrl   Q J V D K       X H / , .   Escape
        GUI Lower Space   Enter Raise AltGr
 ```
 
-Hold the middle left thumb for Lower: numbers, navigation and Bluetooth.
-Hold the middle right thumb for Raise: symbols and F1–F12.
-These shortcuts refer to the base-layer letters and work on the left half alone:
+Hold the middle left thumb for Lower (numbers, navigation and Bluetooth), and
+middle right thumb for Raise (symbols and F1–F12).
 
 | Shortcut | Action |
 | --- | --- |
-| Lower + C / R / S / T / G | Select Bluetooth profile 0 / 1 / 2 / 3 / 4 |
-| Lower + Q | Clear the selected host pairing (not the split bond) |
+| Lower + C / R / S / T / G | Select host profile 0 / 1 / 2 / 3 / 4 |
+| Lower + Q | Clear selected host pairing; does not clear split bonds |
 | Lower + J | Prefer Bluetooth output |
 | Lower + V | Prefer USB output |
 
-## Configuration and startup fix
-
-`config/corne.conf` is shared; `corne_left.conf` and `corne_right.conf` select the
-animations. ZMK 0.3.0 and the display module revision are pinned in `config/west.yml`.
-The module's display listeners need to handle ZMK's initial NULL event. The root
-`CMakeLists.txt` applies `patches/nice-oled-startup.patch` automatically, registered
-through `zephyr/module.yml`. Keep these files with the config. Repeated builds
-accept an already-applied patch; incompatible module changes stop configuration.
-
-Firmware compilation runs in GitHub Actions. Local checks cover YAML, key bindings,
-configuration and startup callbacks, not the physical keyboard.
+ZMK and its GitHub build workflow remain pinned to v0.3.0. The animation module
+and its startup patch are removed from this diagnostic version; earlier commits
+retain them. Local checks do not replace the GitHub firmware build or hardware tests.
