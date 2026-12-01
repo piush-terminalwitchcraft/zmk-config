@@ -7,5 +7,8 @@ include:
     shield: corne_right nice_view_adapter nice_view
     artifact-name: corne-right-caramel-niceview
   - board: nice_nano_v2
+    shield: corne_right nice_view_adapter nice_view_pokemon
+    artifact-name: corne-right-caramel-niceview-pokemon
+  - board: nice_nano_v2
     shield: settings_reset
     artifact-name: settings-reset-nice-nano-v2

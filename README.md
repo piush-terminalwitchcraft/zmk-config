@@ -1,4 +1,4 @@
-# Corne Caramel + stock nice!view
+# Corne Caramel + nice!view / Pokémon
 
 The owner confirmed that the original screens matched the profile circles and
 landscape artwork pictured in [TerminalWitchcraft/zmk-config-corne](https://github.com/TerminalWitchcraft/zmk-config-corne).
@@ -10,13 +10,16 @@ enabled (the reference repository's shared config disables displays).
 The earlier SSD1306 128×32/128×64 OLED trials used the wrong display interface.
 nice!view uses the `sharp,ls0xx` SPI driver and a 160×68 panel. The adapter supplies
 the nice!nano SPI pin mapping and disables the Corne's OLED I2C bus. There are no
-OLED geometry overrides or third-party animation modules in this configuration.
+OLED geometry overrides. An optional local shield adds Pokémon animation using
+the same display driver and pin mapping as the working stock build.
 
 ## Expected screens
 
 - Left: battery, output status, WPM graph, Bluetooth profile circles and layer.
 - Right: battery/connection status and stock landscape artwork. ZMK chooses
   either mountain or balloon artwork at startup; the exact picture can vary.
+- Optional right Pokémon build: the same battery/connection status, with a
+  32-frame Pokémon Gold animation replacing the landscape. The left stays stock.
 
 The stock nice!view shield provides a custom screen, so
 `CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y` is intentional. Do not replace it with
@@ -32,6 +35,7 @@ files with `oled`, `128x32`, `128x64` or `status` in their names:
 | --- | --- |
 | `corne-left-caramel-niceview.uf2` | Left half |
 | `corne-right-caramel-niceview.uf2` | Right half |
+| `corne-right-caramel-niceview-pokemon.uf2` | Right half, optional Pokémon animation |
 | `settings-reset-nice-nano-v2.uf2` | Either half, only when intentionally clearing settings |
 
 Connect one half by USB, double-tap reset, and copy its UF2 onto the mounted
@@ -42,6 +46,30 @@ the display driver when the two halves already communicate.
 A late copy error caused by the reboot can be normal. Test the resulting keyboard
 rather than treating that message alone as proof of failure. Do not delete
 CURRENT.UF2 or copy multiple firmware files to the drive at once.
+
+## Pokémon option and rollback
+
+Use `corne-left-caramel-niceview.uf2` with
+`corne-right-caramel-niceview-pokemon.uf2`. If the current stock left firmware is
+already working, only the right half needs reflashing. Do **not** flash
+`settings-reset` for this display change; retain the existing host and split bonds.
+To revert the animation, flash `corne-right-caramel-niceview.uf2` on the right.
+
+The optional shield is a small adaptation of ZMK's stock nice!view peripheral
+widget. It retains the Sharp LS0xx driver, SPI wiring, battery and connection
+widgets. It doesn't change the Caramel keymap, radio settings, USB output or sleep
+timeout. The animation runs at four frames per second while the right half is
+active and holds its last frame while idle. Right-half key activity resumes it.
+Animations add display/CPU activity, so battery runtime may be shorter than stock.
+The unresolved loss of power when unplugging USB requires a separate hardware check.
+
+Preview the artwork in the upstream
+[nice!view Press Start gallery](https://github.com/Ziembski/nice-view-press-start#gallery).
+Only its Pokémon Gold sequence is used here, not its Wild Gunmen animation or
+display implementation. Source revisions and licenses are in
+[the local shield README](boards/shields/nice_view_pokemon/README.md).
+Compilation in GitHub Actions checks build compatibility; display behavior still
+needs testing on the physical keyboard. No firmware is guaranteed bug-free.
 
 ## Bluetooth and power
 
