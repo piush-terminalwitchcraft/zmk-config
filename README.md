@@ -1,69 +1,60 @@
-# Corne Caramel: display and wireless diagnosis
+# Corne Caramel + stock nice!view
 
-These builds replace the custom Pokémon/Bongo Cat module with ZMK's built-in
-status screen. The reported pixel dots are not valid status output. Removing
-custom rendering lets us test the display driver without animation code.
-Caramel letters, layers and Bluetooth shortcuts are unchanged.
+The owner confirmed that the original screens matched the profile circles and
+landscape artwork pictured in [TerminalWitchcraft/zmk-config-corne](https://github.com/TerminalWitchcraft/zmk-config-corne).
+That repository's [build matrix](https://github.com/TerminalWitchcraft/zmk-config-corne/blob/e5350b91a284db64c3ba6f9f661e3f8f6b6e0227/build.yaml)
+includes `nice_nano_v2` with `corne_left/right nice_view_adapter nice_view`.
+This configuration uses those nice!view variants, with display support explicitly
+enabled (the reference repository's shared config disables displays).
+
+The earlier SSD1306 128×32/128×64 OLED trials used the wrong display interface.
+nice!view uses the `sharp,ls0xx` SPI driver and a 160×68 panel. The adapter supplies
+the nice!nano SPI pin mapping and disables the Corne's OLED I2C bus. There are no
+OLED geometry overrides or third-party animation modules in this configuration.
+
+## Expected screens
+
+- Left: battery, output status, WPM graph, Bluetooth profile circles and layer.
+- Right: battery/connection status and stock landscape artwork. ZMK chooses
+  either mountain or balloon artwork at startup; the exact picture can vary.
+
+The stock nice!view shield provides a custom screen, so
+`CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y` is intentional. Do not replace it with
+`BUILT_IN`, which selects ZMK's generic display layout instead.
 
 ## Build and flash
 
-Push this commit to trigger **Actions → Build ZMK firmware**. Download the
-`firmware` artifact from the successful run for this commit. Old animation
-artifacts will not include these changes.
+Push to GitHub and wait for **Actions → Build ZMK firmware** to succeed. Download
+and unzip the `firmware` artifact from that run. Use these files, not earlier
+files with `oled`, `128x32`, `128x64` or `status` in their names:
 
 | File | Destination |
 | --- | --- |
-| `corne-left-status-oled-128x32.uf2` | Left, 128×32 test |
-| `corne-right-status-oled-128x32.uf2` | Right, 128×32 test |
-| `corne-left-status-oled-128x64.uf2` | Left, 128×64 test |
-| `corne-right-status-oled-128x64.uf2` | Right, 128×64 test |
-| `settings-reset-nice-nano-v2.uf2` | Both halves, only when clearing saved bonds |
+| `corne-left-caramel-niceview.uf2` | Left half |
+| `corne-right-caramel-niceview.uf2` | Right half |
+| `settings-reset-nice-nano-v2.uf2` | Either half, only when intentionally clearing settings |
 
-Double-tap reset and copy one matching UF2 onto each half's bootloader drive.
-The board reboots after accepting a UF2; a late copy/disconnection error alone
-is not proof of failure. Use the same resolution pair from the same Actions run.
-The display should show battery/connection indicators; the left also shows layer
-and WPM, while the right shows its connection to the left. Display idle blanking
-and deep sleep are temporarily disabled, so battery consumption will be higher.
+Connect one half by USB, double-tap reset, and copy its UF2 onto the mounted
+bootloader drive. It will reboot and the drive will disappear. Repeat for the
+other half. Keep existing pairings: a settings reset is unnecessary for changing
+the display driver when the two halves already communicate.
 
-Both variants still assume SSD1306, I2C address 0x3c, standard Corne wiring and
-nice!nano v2. The hardware model is not confirmed. If plain status is still
-scrambled at both resolutions, inspect the USB logs before changing more settings.
-A nice!nano v1 needs a different board build: v1/v2 external-power GPIO polarities
-are opposite. The generic bootloader ID alone cannot distinguish them.
+A late copy error caused by the reboot can be normal. Test the resulting keyboard
+rather than treating that message alone as proof of failure. Do not delete
+CURRENT.UF2 or copy multiple firmware files to the drive at once.
 
-## Separate connection failure from battery power failure
+## Bluetooth and power
 
-1. Power each half through its own USB cable, switches ON. Leave any inter-half
-   TRRS cable disconnected. The existing configuration uses BLE between halves.
-2. Hold Lower (middle left thumb / triangle) and tap J to select **Bluetooth**
-   output, even while USB supplies power. Test keys on both halves.
-3. Unplug USB from the right half and test its keys again. Then unplug the left
-   and test again. Test typing, not only the display or a cached battery reading.
-4. If input stops only when a cable is removed, investigate charging, battery
-   connection and the power switch on that half. Each half needs its own power.
-5. If only the left types even with both halves powered, reset split bonds:
-   flash settings-reset to both halves before flashing either normal firmware;
-   then flash the matching left/right images and restart both together. Forget
-   the old host pairing and pair Corne again. Reset erases saved settings.
+Testing established that both halves type over Bluetooth when separately powered
+by USB, but input stops on one/both halves when USB is removed. Host Bluetooth and
+the wireless split can work; the battery-power problem remains unverified on the
+physical keyboard. Charge each half through its own USB connection with its switch
+ON and test typing after unplugging each half separately. A cached 100% reading
+or retained nice!view image does not prove that the battery is powering the board.
+If a half still fails unplugged, check that half's battery connection, switch,
+battery and charging circuitry. Display-driver changes cannot repair those.
 
-Corne appearing and connecting proves the left advertises to the host; it does
-not prove the right is connected or either battery is powering its half.
-Bluetooth settings displaying 100% is not a substitute for the unplugged typing
-test. Do not assume the radio is disabled because the OLED is blank.
-
-## USB diagnostic logs
-
-All normal builds include ZMK's `zmk-usb-logging` snippet. After flashing, boot
-normally (not the UF2 bootloader), connect one half by USB, and identify its
-serial device with `ls -l /dev/serial/by-id/` or `ls /dev/ttyACM*`.
-Open that port with a serial terminal at 115200 baud. On Arch, if `screen` is
-installed, for example: `screen /dev/ttyACM0 115200`. Use the actual device name.
-Capture each half separately, including startup/reconnection and display/I2C or
-split connection errors. Sharing those logs will help identify the remaining
-hardware/driver issue. Compiling alone does not establish hardware compatibility.
-
-## Controls
+## Caramel controls
 
 ```text
 Tab    W L Y P B       Z F O U '   Backspace
@@ -72,16 +63,16 @@ Ctrl   Q J V D K       X H / , .   Escape
        GUI Lower Space   Enter Raise AltGr
 ```
 
-Hold the middle left thumb for Lower (numbers, navigation and Bluetooth), and
-middle right thumb for Raise (symbols and F1–F12).
+Lower is the middle left thumb (triangle keycap); Raise is the middle right thumb.
+The following shortcuts use base-layer letter positions:
 
 | Shortcut | Action |
 | --- | --- |
 | Lower + C / R / S / T / G | Select host profile 0 / 1 / 2 / 3 / 4 |
-| Lower + Q | Clear selected host pairing; does not clear split bonds |
-| Lower + J | Prefer Bluetooth output |
+| Lower + Q | Clear selected host pairing, not the split bond |
+| Lower + J | Prefer Bluetooth output, including with USB connected |
 | Lower + V | Prefer USB output |
 
-ZMK and its GitHub build workflow remain pinned to v0.3.0. The animation module
-and its startup patch are removed from this diagnostic version; earlier commits
-retain them. Local checks do not replace the GitHub firmware build or hardware tests.
+ZMK and the GitHub build workflow remain pinned to v0.3.0. The Caramel keymap is
+unchanged. USB diagnostic logging is removed for normal operation. Sleep resumes
+after 15 minutes; the display can retain its last image while sleeping.

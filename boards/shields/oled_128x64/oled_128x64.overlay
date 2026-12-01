@@ -1,8 +1,0 @@
-// Trial SSD1306 128x64 panel, retaining the Corne's I2C address 0x3c.
-&oled {
-    width = <128>;
-    height = <64>;
-    multiplex-ratio = <63>;
-    // Standard 128x64 modules use alternative COM pin configuration.
-    /delete-property/ com-sequential;
-};
