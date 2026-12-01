@@ -1,0 +1,7 @@
+// SSD1306 at the Corne's standard I2C address, 0x3c.
+&oled {
+    width = <128>;
+    height = <32>;
+    multiplex-ratio = <31>;
+    com-sequential;
+};

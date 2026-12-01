@@ -1,0 +1,48 @@
+/* SPDX-License-Identifier: MIT */
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
+
+#define BASE 0
+#define LOWER 1
+#define RAISE 2
+
+/ {
+    keymap {
+        compatible = "zmk,keymap";
+
+        base_layer {
+            display-name = "Caramel";
+            bindings = <
+ &kp TAB    &kp W &kp L &kp Y &kp P &kp B       &kp Z &kp F &kp O    &kp U     &kp SQT &kp BSPC
+ &kp LSHFT  &kp C &kp R &kp S &kp T &kp G       &kp M &kp N &kp E    &kp I     &kp A   &kp RSHFT
+ &kp LCTRL  &kp Q &kp J &kp V &kp D &kp K       &kp X &kp H &kp FSLH &kp COMMA &kp DOT &kp ESC
+                  &kp LGUI &mo LOWER &kp SPACE   &kp RET &mo RAISE &kp RALT
+            >;
+        };
+
+        lower_layer {
+            display-name = "Lower";
+            // Pairing controls are on the left so they work with the right off.
+            // Hold Lower: C/R/S/T/G select profiles 0-4; Q clears the selected host.
+            // J selects Bluetooth output; V selects USB (useful while charging).
+            bindings = <
+ &trans &kp N1       &kp N2       &kp N3       &kp N4       &kp N5         &kp N6   &kp N7   &kp N8 &kp N9    &kp N0   &kp DEL
+ &trans &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &kp LEFT &kp DOWN &kp UP &kp RIGHT &kp SEMI &trans
+ &trans &bt BT_CLR   &out OUT_BLE &out OUT_USB &none        &none          &none    &none    &none  &none     &none    &trans
+                            &trans &trans &trans                         &trans &trans &trans
+            >;
+        };
+
+        raise_layer {
+            display-name = "Raise";
+            bindings = <
+ &trans &kp EXCL &kp AT   &kp HASH &kp DLLR &kp PRCNT   &kp CARET &kp AMPS  &kp ASTRK &kp LPAR &kp RPAR &kp DEL
+ &trans &kp F1   &kp F2   &kp F3   &kp F4   &kp F5      &kp MINUS &kp EQUAL &kp LBKT  &kp RBKT &kp BSLH &kp GRAVE
+ &trans &kp F6   &kp F7   &kp F8   &kp F9   &kp F10     &kp F11   &kp F12   &kp LBRC  &kp RBRC &kp PIPE &kp TILDE
+                         &trans &trans &trans           &trans &trans &trans
+            >;
+        };
+    };
+};
